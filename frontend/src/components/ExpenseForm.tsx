@@ -2,11 +2,12 @@
  * Form component for adding/editing expenses
  */
 
-import React from "react";
+import React, { useState } from "react";
 import { ExpenseFormData } from "../types";
-import { EXPENSE_CATEGORIES } from "../constants/categories";
 import { TextField, SelectBox, Button } from "../vibes";
 import { useExpenseForm } from "../hooks/useExpenseForm";
+import { useCategories } from "../hooks/useCategories";
+import { AddCategoryModal } from "./AddCategoryModal";
 
 interface ExpenseFormProps {
   initialData?: Partial<ExpenseFormData>;
@@ -27,6 +28,15 @@ export function ExpenseForm({
       onSubmit,
     });
 
+  const { categories, refetch: refetchCategories } = useCategories();
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+
+  // After a category is created, refresh the list and auto-select it.
+  const handleCategoryCreated = async (name: string) => {
+    await refetchCategories();
+    handleChange("category", name);
+  };
+
   const formStyle: React.CSSProperties = {
     display: "flex",
     flexDirection: "column",
@@ -39,12 +49,13 @@ export function ExpenseForm({
     marginTop: "0.5rem",
   };
 
-  const categoryOptions = EXPENSE_CATEGORIES.map((category) => ({
-    value: category,
-    label: category,
+  const categoryOptions = categories.map((category) => ({
+    value: category.name,
+    label: category.name,
   }));
 
   return (
+    <>
     <form onSubmit={handleSubmit} style={formStyle}>
       <TextField
         label="Amount"
@@ -69,15 +80,27 @@ export function ExpenseForm({
         required
       />
 
-      <SelectBox
-        label="Category"
-        options={categoryOptions}
-        value={formData.category}
-        onChange={(e) => handleChange("category", e.target.value)}
-        error={errors.category}
-        fullWidth
-        required
-      />
+      <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+        <SelectBox
+          label="Category"
+          options={categoryOptions}
+          value={formData.category}
+          onChange={(e) => handleChange("category", e.target.value)}
+          error={errors.category}
+          fullWidth
+          required
+        />
+        <div>
+          <Button
+            type="button"
+            variant="secondary"
+            size="small"
+            onClick={() => setIsCategoryModalOpen(true)}
+          >
+            + Add Category
+          </Button>
+        </div>
+      </div>
 
       <TextField
         label="Date"
@@ -110,5 +133,13 @@ export function ExpenseForm({
         )}
       </div>
     </form>
+
+    {/* Rendered as a sibling (not nested) so we never put a <form> inside a <form>. */}
+    <AddCategoryModal
+      isOpen={isCategoryModalOpen}
+      onClose={() => setIsCategoryModalOpen(false)}
+      onCreated={handleCategoryCreated}
+    />
+    </>
   );
 }

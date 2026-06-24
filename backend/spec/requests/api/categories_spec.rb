@@ -22,4 +22,48 @@ RSpec.describe "Api::Categories", type: :request do
       expect(json.map { |c| c["name"] }).to eq([ "Food", "Supplies", "Transport" ])
     end
   end
+
+  describe "POST /api/categories" do
+    context "with a valid name" do
+      it "creates the category and returns it" do
+        expect {
+          post "/api/categories", params: { category: { name: "Groceries" } }, as: :json
+        }.to change(Category, :count).by(1)
+
+        expect(response).to have_http_status(:created)
+        json = JSON.parse(response.body)
+        expect(json["name"]).to eq("Groceries")
+        expect(json["id"]).to be_present
+      end
+
+      it "trims surrounding whitespace" do
+        post "/api/categories", params: { category: { name: "  Groceries  " } }, as: :json
+
+        expect(response).to have_http_status(:created)
+        expect(JSON.parse(response.body)["name"]).to eq("Groceries")
+      end
+    end
+
+    context "with an invalid name" do
+      it "rejects a blank name with 422 and errors" do
+        expect {
+          post "/api/categories", params: { category: { name: "  " } }, as: :json
+        }.not_to change(Category, :count)
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(JSON.parse(response.body)["errors"]).to be_present
+      end
+
+      it "rejects a duplicate name (case-insensitive) with 422" do
+        Category.create!(name: "Food")
+
+        expect {
+          post "/api/categories", params: { category: { name: "food" } }, as: :json
+        }.not_to change(Category, :count)
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(JSON.parse(response.body)["errors"].join).to match(/taken/i)
+      end
+    end
+  end
 end
