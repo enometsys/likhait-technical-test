@@ -16,12 +16,27 @@ RSpec.describe "Api::Expenses", type: :request do
       expect(json.length).to eq(2)
     end
 
-    it "returns expenses in descending order by created_at" do
+    it "returns expenses ordered by expense date (descending), most recent first" do
+      # Seed out-of-order dates; the response must come back date-descending
+      # regardless of insertion or created_at order.
+      Expense.create!(description: "Five days ago", amount: 10.00, category: food_category, date: Date.today - 5)
+      Expense.create!(description: "Yesterday", amount: 10.00, category: transport_category, date: Date.today - 1)
+
       get "/api/expenses"
 
       json = JSON.parse(response.body)
-      expect(json.first["id"]).to eq(expense2.id)
-      expect(json.last["id"]).to eq(expense1.id)
+      dates = json.map { |e| Date.parse(e["date"]) }
+      expect(dates).to eq(dates.sort.reverse)
+    end
+
+    it "breaks date ties by created_at (most recently recorded first)" do
+      # expense1 and expense2 both have Date.today; expense2 was created after
+      # expense1, so it must appear first among the same-date rows.
+      get "/api/expenses"
+
+      json = JSON.parse(response.body)
+      today_ids = json.select { |e| e["date"] == Date.today.to_s }.map { |e| e["id"] }
+      expect(today_ids).to eq([ expense2.id, expense1.id ])
     end
   end
 

@@ -1,6 +1,10 @@
 class Api::ExpensesController < ApplicationController
   def index
-    expenses = Expense.includes(:category).order(created_at: :desc)
+    # BUG-001 fix: order by the expense `date` (descending) so the most recent
+    # expenses appear at the top. `created_at` is a secondary, deterministic
+    # tie-breaker for expenses that share the same date (most recently recorded
+    # first) — without it, same-date rows would come back in an undefined order.
+    expenses = Expense.includes(:category).order(date: :desc, created_at: :desc)
 
     if params[:year].present? && params[:month].present?
       year = params[:year].to_i
