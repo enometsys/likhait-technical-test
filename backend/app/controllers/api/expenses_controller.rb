@@ -9,7 +9,11 @@ class Api::ExpensesController < ApplicationController
       start_date = Date.new(year, month, 1)
       end_date = start_date.end_of_month
 
-      expenses = expenses.where(created_at: start_date.beginning_of_day..end_date.end_of_day)
+      # CRITIQUE: filter by the expense `date`, not `created_at`. Filtering by the
+      # insertion timestamp meant a back-dated expense (entered now, dated in a
+      # previous month) was attributed to the current month and missing from its
+      # real month. (The ordering fix lives in the BUG-001 PR.)
+      expenses = expenses.where(date: start_date..end_date)
     end
 
     render json: expenses.map { |expense| format_expense(expense) }
@@ -51,7 +55,11 @@ class Api::ExpensesController < ApplicationController
     {
       id: expense.id,
       description: expense.description,
-      amount: expense.amount.to_f,
+      # CRITIQUE: keep the BigDecimal (Rails serializes it as a JSON string, e.g.
+      # "150.50") instead of `.to_f`. Converting money to a binary float risks
+      # rounding errors; the string preserves the exact 2-decimal value. The
+      # frontend coerces with Number() where it does arithmetic.
+      amount: expense.amount,
       category: expense.category.name,
       date: expense.date.to_s,
       created_at: expense.created_at,

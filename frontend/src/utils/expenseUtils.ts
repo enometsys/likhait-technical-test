@@ -14,8 +14,10 @@ export function calculateTotal(expenses: Expense[]): number {
 /**
  * Format currency amount
  */
-export function formatCurrency(amount: number): string {
-  return `$${amount.toFixed(2)}`;
+export function formatCurrency(amount: number | string): string {
+  // `amount` arrives from the API as a precise decimal string (see the money
+  // serialization note in CRITIQUE.md); coerce before formatting.
+  return `$${Number(amount).toFixed(2)}`;
 }
 
 /**

@@ -4,7 +4,9 @@
 
 export interface Expense {
   id: number;
-  amount: number;
+  // The API serializes the decimal amount as a precise string (e.g. "150.50");
+  // callers coerce with Number() where they do arithmetic/formatting.
+  amount: number | string;
   description: string;
   category: string;
   date: string;
